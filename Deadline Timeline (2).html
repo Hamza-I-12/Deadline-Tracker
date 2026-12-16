@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deadline Timeline</title>
+<meta name="claude:search" content="A personal deadline timeline for summer programs and competitions. Shows registration openings, closings and event dates in chronological order starting from today, an urgent list of what to apply to now, a to-do list with reminders, and a settings panel for colors and fonts. Similar to a deadline tracker or application planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ef;--surface:#fff;--text:#1f2430;--muted:#6b7080;--line:#d9d6cc;--accent:#2f6fed;--urgent:#d64545;--ok:#2e8b57;--font:system-ui,-apple-system,"Segoe UI",sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171c;--surface:#1f232b;--text:#ecedf0;--muted:#9aa0ae;--line:#343a46}}
+:root[data-theme="dark"]{--bg:#15171c;--surface:#1f232b;--text:#ecedf0;--muted:#9aa0ae;--line:#343a46}
+:root[data-theme="warm"]{--bg:#f3e9dc;--surface:#fff8ef;--text:#3a2c1f;--muted:#7d6a58;--line:#dccbb6}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 80px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+h1{font-size:1.6rem;margin:0;flex:1;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:26px 0 10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--urgent)}
+.btn.sm{padding:3px 9px;font-size:.82rem}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.urgent{border-left:5px solid var(--urgent)}
+.urow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.urow:first-of-type{border-top:0}
+.urow .main{flex:1;min-width:0}
+.name{font-weight:600}
+.sub{color:var(--muted);font-size:.86rem}
+.tag{display:inline-block;font-size:.72rem;border:1px dashed var(--muted);color:var(--muted);border-radius:99px;padding:0 7px;margin-left:6px;vertical-align:middle}
+.tag.type{border-style:solid}.tag.tent{background:#ffd43b;border:0;color:#4a3b00;font-weight:700;padding:1px 10px}.streak{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.15rem;margin-bottom:10px;flex-wrap:wrap}.px{image-rendering:pixelated;vertical-align:middle;margin-right:6px}html.mc .panel,html.mc .btn,html.mc input,html.mc select,html.mc .modal,html.mc .remind,html.mc .tag{border-radius:0;border-width:3px;border-color:var(--text);border-style:solid}html.mc .panel{box-shadow:4px 4px 0 var(--text)}html.mc .tag.tent{border-width:0;border-radius:99px}html.mc .ev::before{border-radius:0}
+.days{font-weight:700;white-space:nowrap}
+.days.hot{color:var(--urgent)}
+.timeline{position:relative;margin-left:8px;padding-left:22px;border-left:2px solid var(--line)}
+.ev{position:relative;padding:8px 0 14px}
+.ev::before{content:"";position:absolute;left:-30px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.ev.close::before{border-color:var(--urgent);background:var(--urgent)}
+.ev.event::before{border-color:var(--ok);background:var(--ok)}
+.ev .date{font-size:.82rem;color:var(--muted)}
+.ev .card{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.kind{font-weight:600}
+.ev.close .kind{color:var(--urgent)}
+.ev.event .kind{color:var(--ok)}
+a{color:var(--accent)}
+.todo{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.todo:first-child{border-top:0}
+.todo input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent)}
+.todo.done .t{text-decoration:line-through;color:var(--muted)}
+.todo .t{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row>*{flex:1;min-width:120px}
+input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+label{display:block;font-size:.86rem;color:var(--muted);margin:10px 0 3px}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--text)}
+label.chk input{width:auto}
+.remind{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid var(--accent);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px;overflow:auto;z-index:20}
+.overlay[hidden]{display:none}
+.modal{background:var(--surface);border-radius:12px;padding:18px;width:100%;max-width:440px;border:1px solid var(--line)}
+.modal h3{margin:0 0 4px}
+.empty{color:var(--muted);padding:10px 0}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw.on{outline:2px solid var(--text);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="streak" class="streak"></div>
+  <header>
+    <h1><span id="steve"></span>Deadline Timeline</h1>
+    <button class="btn" onclick="openSettings()" aria-label="Settings">Settings</button>
+    <button class="btn primary" onclick="openAdd()">+ Add</button>
+  </header>
+  <section class="panel" aria-labelledby="th"><div style="display:flex;align-items:center;gap:8px"><strong id="th" style="flex:1"><span id="aD"></span>To-do</strong><button class="btn sm primary" onclick="openTodo()">+ Add task</button></div><div id="todos"></div></section>
+  <div style="height:14px"></div>
+  <section class="panel urgent" aria-labelledby="uh">
+    <strong id="uh"><span id="aU"></span>Do these now</strong>
+    <div class="sub">Registration is open. Closest deadline first. Everything else can wait.</div>
+    <div id="urgent"></div>
+  </section>
+  <h2><span id="aT"></span>Timeline</h2>
+  <div id="timeline"></div>
+  <h2><span id="aR"></span>Registered</h2>
+  <div id="regd"></div>
+  <div id="foot" style="text-align:center;margin-top:30px"></div>
+</div>
+<div class="overlay" id="ov" hidden onclick="if(event.target===this)closeM()"><div class="modal" id="modal"></div></div>
+
+<script>
+var KEY="deadline-timeline-v1";
+var COLORS=["#2f6fed","#8a4fff","#e0568b","#e07a2f","#2e8b57","#0f8b9c"];
+var seed=[
+{id:1,type:"program",name:"Stanford Middle School Program",url:"https://spcs.stanford.edu/programs/smssp/admissions#application",opens:"2026-12-15",closes:"2027-03-27",fin:true},
+{id:2,type:"program",name:"MIT BWSI Middle School Program",url:"https://bwsi.mit.edu/saturday-programs/bwsi-ms-ringoftrust/",opens:"2027-01-01",closes:"2027-01-04",fin:false},
+{id:3,type:"program",name:"St. Edward's University",url:"https://www.circuitstream.com/lp/austin/summer-camps",opens:"2027-01-07",closes:"2027-01-10",fin:false},
+{id:4,type:"program",name:"AuSPREP",url:"https://htu.edu/academics/special-programs/ausprep/",opens:"2027-01-01",closes:"2027-01-04",fin:false},
+{id:5,type:"program",name:"USC Engineering camp",url:"https://viterbik12.usc.edu/camp/",opens:"2027-01-15",closes:"2027-05-03",fin:true},
+{id:6,type:"program",name:"Longhorn Engineering Camp",url:"https://cockrell.utexas.edu/connect/k-12-outreach/longhorn-engineering-camp",opens:"2026-12-01",closes:"2027-03-12",fin:true},
+{id:7,type:"competition",name:"AMC 8",url:"https://maa.org/amcreg/",opens:"2026-12-01",closes:"2027-01-05",event:"2027-01-21",fin:true}];
+var S=load()||{items:seed,todos:[{id:1,text:"Make GitHub and start a project made with AI",done:false,rep:"daily"},{id:2,text:"Do 1 LeetCode question",done:false,rep:"daily"},{id:3,text:"Look at past Stanford applications: which programs do they ask \"Did you do __\"?",done:false,rep:"once"}],settings:{accent:COLORS[0],theme:"auto",font:"sans",mc:false},log:{},nextId:100};
+S.log=S.log||{};S.settings.mc=!!S.settings.mc;S.todos.forEach(function(t){if(!t.rep)t.rep=(t.rem=="daily"||t.id===1)?"daily":"once"});
+function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+var TODAY=iso(new Date());
+function diff(s){return Math.round((parse(s)-parse(TODAY))/864e5)}
+function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return iso(d)}
+function fmt(s){return parse(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})}
+function rel(n){return n===0?"today":n===1?"tomorrow":n<0?Math.abs(n)+" days ago":"in "+n+" days"}
+function nid(){return S.nextId++}
+
+function applySettings(){
+  var r=document.documentElement,s=S.settings;
+  r.style.setProperty("--accent",s.accent);
+  if(s.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",s.theme);
+  r.style.setProperty("--font",s.font==="serif"?'Georgia,"Times New Roman",serif':s.font==="mono"?'ui-monospace,Menlo,Consolas,monospace':'system-ui,-apple-system,"Segoe UI",sans-serif');
+}
+function tent(it){return it.fin?"":'<span class="tag tent" title="Dates are not confirmed yet">tentative</span>'}
+function typeTag(it){return '<span class="tag type">'+(it.type==="competition"?"competition":"program")+'</span>'+(it.reg?'<span class="tag" style="border-style:solid;color:var(--ok)">registered</span>':'')}
+
+function render(){
+  applySettings();
+  renderArt();renderReg();
+  // urgent: open now and not closed
+  var u=S.items.filter(function(i){return !i.reg&&i.opens<=TODAY&&i.closes>=TODAY}).sort(function(a,b){return a.closes<b.closes?-1:a.closes>b.closes?1:(b.fin-a.fin)});
+  $("urgent").innerHTML=u.length?u.map(function(i){var n=diff(i.closes);
+    return '<div class="urow"><div class="main"><div class="name">'+esc(i.name)+typeTag(i)+tent(i)+'</div><div class="sub">Closes '+fmt(i.closes)+(i.est?' (estimated)':'')+'</div></div><div class="days'+(n<=7?' hot':'')+'">'+(n===0?'Today':n+' day'+(n===1?'':'s')+' left')+'</div>'+(i.url?'<a class="btn sm" target="_blank" rel="noopener" href="'+esc(i.url)+'">Open</a>':'')+'<button class="btn sm" onclick="openEdit('+i.id+')">Update</button><button class="btn sm primary" onclick="reg('+i.id+',1)">Registered</button></div>'}).join(""):'<div class="empty">Nothing open right now. Check the timeline for what opens next.</div>';
+  // timeline events
+  var ev=[];
+  S.items.forEach(function(i){
+    if(!i.reg)ev.push({d:i.opens,k:"open",i:i});
+    if(!i.reg)ev.push({d:i.closes,k:"close",i:i});
+    if(i.event)ev.push({d:i.event,k:"event",i:i});
+  });
+  ev=ev.filter(function(e){return e.d>=TODAY}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+  var lbl={open:"Registration opens",close:"Registration closes",event:"Competition day"};
+  $("timeline").innerHTML=ev.length?'<div class="timeline">'+ev.map(function(e){
+    var n=diff(e.d);
+    return '<div class="ev '+e.k+'"><div class="date">'+fmt(e.d)+' &middot; '+rel(n)+(e.k==="close"&&e.i.est?' &middot; estimated':'')+'</div><div class="card"><div><span class="kind">'+lbl[e.k]+':</span> '+esc(e.i.name)+typeTag(e.i)+tent(e.i)+'</div><button class="btn sm" onclick="openEdit('+e.i.id+')">Update</button></div></div>'}).join("")+'</div>':'<div class="panel empty">No upcoming dates. Press + Add to track a program or competition.</div>';
+  renderTodos();
+}
+function isDone(t){return t.rep==="daily"?t.doneOn===TODAY:!!t.done}
+function updateStreak(){var ds=S.todos.filter(function(t){return t.rep==="daily"});if(ds.length&&ds.every(isDone))S.log[TODAY]=1;else delete S.log[TODAY]}
+function streakCount(){var n=0,d=TODAY;if(!S.log[d])d=addDays(d,-1);while(S.log[d]){n++;d=addDays(d,-1)}return n}
+function renderTodos(){
+  var n=streakCount();
+  $("streak").innerHTML=(S.settings.mc?sprite(FIRE,{},4):'<span aria-hidden="true">\uD83D\uDD25</span>')+'<span>'+n+' day streak</span><span class="sub" style="font-weight:400">Finish every daily task to keep it going</span>';
+  $("todos").innerHTML=S.todos.length?S.todos.map(function(t){var d=isDone(t);
+    return '<div class="todo'+(d?' done':'')+'"><input type="checkbox" '+(d?'checked':'')+' onchange="toggleTodo('+t.id+')" aria-label="Done"><span class="t">'+esc(t.text)+'<span class="tag">'+(t.rep==="daily"?"every day":"once")+'</span></span><button class="btn sm danger" onclick="delTodo('+t.id+')" aria-label="Delete task">Delete</button></div>'}).join(""):'<div class="empty">No tasks yet. Press + Add task.</div>';
+}
+function openTodo(){showM('<h3>Add a task</h3><label>Task</label><input id="t_text"><label>How often?</label><select id="t_rep"><option value="once">Once</option><option value="daily">Every day (comes back tomorrow after you check it off)</option></select><div class="row"><button class="btn primary" onclick="addTodo()">Add task</button><button class="btn" onclick="closeM()">Cancel</button></div>');$("t_text").focus()}
+function addTodo(){var t=$("t_text").value.trim();if(!t){$("t_text").focus();return}S.todos.push({id:nid(),text:t,rep:$("t_rep").value,done:false});save();closeM();renderTodos()}
+function toggleTodo(id){S.todos.forEach(function(t){if(t.id===id){if(t.rep==="daily")t.doneOn=t.doneOn===TODAY?"":TODAY;else t.done=!t.done}});updateStreak();save();renderTodos()}
+function delTodo(id){S.todos=S.todos.filter(function(t){return t.id!==id});updateStreak();save();renderTodos()}
+function reg(id,v){S.items.forEach(function(i){if(i.id===id)i.reg=!!v});save();render()}
+function renderReg(){var r=S.items.filter(function(i){return i.reg});$("regd").innerHTML=r.length?'<div class="panel">'+r.map(function(i){return '<div class="urow"><div class="main"><div class="name">'+esc(i.name)+typeTag(i)+'</div><div class="sub">'+(i.event?'Competition '+fmt(i.event):'Registration closed or closes '+fmt(i.closes))+'</div></div><button class="btn sm" onclick="openEdit('+i.id+')">Update</button><button class="btn sm" onclick="reg('+i.id+',0)">Undo</button></div>'}).join("")+'</div>':'<div class="empty">Nothing yet. Press Registered on an item once you have signed up.</div>'}
+var P={b:"#5b3a1d",s:"#e9b98c",x:"#fff",u:"#3d46c4",r:"#e63b2e",o:"#ff9a1f",y:"#ffe14a",d:"#4ee3d6",D:"#1b9c92"};
+var FIRE=["...r....","...ro...","..rro.r.",".rroorr.",".rooyor.",".rooyyor",".rroyyor","..rrooo."];
+var SWORD=["......Bb",".....BBb","....BBb.","h..BBb..",".hBBb...","..hhb...",".hhh....","hh......"];
+var PICK=["..bbbb..",".bBBBBb.","bB.hh.Bb","b..hh..b","...hh...","...hh...","...hh...","...hh..."];
+var INGOT=["........","........",".MMMMMM.","MLLLLLMM","MLLLLLLM",".MMMMMM.","........","........"];
+var GEM=["..DDDD..",".DddddD.","DddDdddD","DdddddDD",".DddddD.","..DddD..","...DD...","........"];
+var STEVE=["bbbbbbbb","bbbbbbbb","ssssssss","sxussuxs","ssssssss","sssbbsss","ssbbbbss","ssssssss"];
+var WD={B:"#a57844",b:"#6b4a26",h:"#6b4a26"},GD={B:"#ffd83a",b:"#c9951c",h:"#6b4a26"},ID={B:"#e6e6e6",b:"#9a9a9a",h:"#6b4a26"},DD={B:"#4ee3d6",b:"#1b9c92",h:"#6b4a26"};
+var ART={steve:[STEVE,{}],wsword:[SWORD,WD],gsword:[SWORD,GD],isword:[SWORD,ID],dsword:[SWORD,DD],wpick:[PICK,WD],ipick:[PICK,ID],dpick:[PICK,DD],diamond:[GEM,{}],gold:[INGOT,{L:"#ffd83a",M:"#c9951c"}],iron:[INGOT,{L:"#e6e6e6",M:"#9a9a9a"}]};
+function sprite(g,m,px){var h='<svg class="px" width="'+8*px+'" height="'+8*px+'" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">';g.forEach(function(r,y){for(var x=0;x<8;x++){var c=r[x];if(c===".")continue;h+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(m[c]||P[c])+'"/>'}});return h+'</svg>'}
+function art(n,px){if(!S.settings.mc)return"";var a=ART[n];return sprite(a[0],a[1],px)}
+function renderArt(){var m=S.settings.mc;document.documentElement.classList.toggle("mc",m);var f={steve:["steve",5],aU:["dsword",3],aT:["gold",3],aD:["ipick",3],aR:["diamond",3]};for(var k in f)$(k).innerHTML=art(f[k][0],f[k][1]);$("foot").innerHTML=m?["wsword","gsword","isword","dsword","wpick","ipick","dpick","diamond","gold","iron","steve"].map(function(n){return art(n,4)}).join(""):""}
+
+function showM(h){$("modal").innerHTML=h;$("ov").hidden=false}
+function closeM(){$("ov").hidden=true}
+function openAdd(){
+  showM('<h3>What are you adding?</h3><div class="sub">Pick one to continue.</div><div class="row"><button class="btn primary" onclick="openForm(\'competition\')">Competition</button><button class="btn primary" onclick="openForm(\'program\')">Summer program</button></div><div class="row"><button class="btn" onclick="closeM()">Cancel</button></div>');
+}
+function openEdit(id){var it=S.items.filter(function(i){return i.id===id})[0];if(it)openForm(it.type,it)}
+function openForm(type,it){
+  var c=type==="competition",e=!!it;it=it||{};
+  showM('<h3>'+(e?'Update ':'Add ')+(c?'competition':'program')+'</h3>'+
+  '<label>'+(c?'Competition':'Program')+' name</label><input id="f_name" value="'+esc(it.name)+'">'+
+  '<label>URL</label><input id="f_url" type="url" placeholder="https://" value="'+esc(it.url)+'">'+
+  '<label>Registration opens</label><input id="f_open" type="date" value="'+esc(it.opens)+'">'+
+  '<label>Registration closes (leave blank if unknown: set to 4 days after opening)</label><input id="f_close" type="date" value="'+(it.est?'':esc(it.closes))+'">'+
+  (c?'<label>Competition date</label><input id="f_event" type="date" value="'+esc(it.event)+'">':'')+
+  '<label class="chk" style="margin-top:12px"><input id="f_fin" type="checkbox" '+(it.fin?'checked':'')+'> Dates are finalized</label><label class="chk"><input id="f_reg" type="checkbox" '+(it.reg?'checked':'')+'> I already registered</label>'+
+  '<div id="f_err" class="sub" style="color:var(--urgent)"></div>'+
+  '<div class="row"><button class="btn primary" onclick="saveItem(\''+type+'\','+(e?it.id:0)+')">'+(e?'Save changes':'Add')+'</button>'+(e?'<button class="btn danger" onclick="delItem('+it.id+')">Delete</button>':'')+'<button class="btn" onclick="closeM()">Cancel</button></div>');
+}
+function saveItem(type,id){
+  var name=$("f_name").value.trim(),op=$("f_open").value,cl=$("f_close").value;
+  if(!name||!op){$("f_err").textContent="Enter a name and an opening date.";return}
+  var est=false;if(!cl){cl=addDays(op,4);est=true}
+  if(cl<op){$("f_err").textContent="Closing date can't be before the opening date.";return}
+  var o={id:id||nid(),type:type,name:name,url:$("f_url").value.trim(),opens:op,closes:cl,est:est,fin:$("f_fin").checked,reg:$("f_reg").checked};
+  if(type==="competition")o.event=$("f_event").value;
+  if(id)S.items=S.items.map(function(i){return i.id===id?o:i});else S.items.push(o);
+  save();closeM();render();
+}
+function delItem(id){S.items=S.items.filter(function(i){return i.id!==id});save();closeM();render()}
+
+function openSettings(){
+  var s=S.settings;
+  showM('<h3>Settings</h3><label>Accent color</label><div class="swatches">'+COLORS.map(function(c){return '<button class="sw'+(c===s.accent?' on':'')+'" style="background:'+c+'" onclick="setS(\'accent\',\''+c+'\')" aria-label="Color '+c+'"></button>'}).join("")+'<input type="color" value="'+s.accent+'" style="width:44px;padding:2px" onchange="setS(\'accent\',this.value)" aria-label="Custom color"></div>'+
+  '<label>Theme</label><select onchange="setS(\'theme\',this.value)">'+[["auto","Match my device"],["light","Light"],["dark","Dark"],["warm","Warm paper"]].map(function(o){return '<option value="'+o[0]+'"'+(s.theme===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select>'+
+  '<label>Font</label><select onchange="setS(\'font\',this.value)">'+[["sans","Clean sans"],["serif","Serif"],["mono","Monospace"]].map(function(o){return '<option value="'+o[0]+'"'+(s.font===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select>'+
+  '<label class="chk" style="margin-top:14px"><input type="checkbox" '+(s.mc?'checked':'')+' onchange="setS(\'mc\',this.checked)"> Minecraft pixel art</label><div class="row"><button class="btn primary" onclick="closeM()">Done</button></div>');
+}
+function setS(k,v){S.settings[k]=v;save();applySettings();if(k==="accent")openSettings();render()}
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeM()});
+render();
+</script>
+</body>
+</html>
